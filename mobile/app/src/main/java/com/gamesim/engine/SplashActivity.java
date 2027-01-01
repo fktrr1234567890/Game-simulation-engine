@@ -1,29 +1,23 @@
 package com.gamesim.engine;
 
-import android.app.Activity;
-import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.view.View;
+import android.app.Activity;
 
-/**
- * 启动页：纯白背景，居中显示应用图标，图标下方一行标语。
- * 停留 2000ms 后自动进入主界面。
- */
 public class SplashActivity extends Activity {
 
     private static final long SPLASH_DURATION_MS = 2000L;
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
 
-    private final Runnable enterMain = new Runnable() {
+    private final Runnable enterNext = new Runnable() {
         @Override
         public void run() {
             if (isFinishing()) {
                 return;
             }
-            startActivity(new Intent(SplashActivity.this, MainActivity.class));
+            routeNext();
             overridePendingTransition(0, 0);
             finish();
         }
@@ -36,14 +30,27 @@ public class SplashActivity extends Activity {
 
         // 白底 ↔ 深色状态栏图标
         getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
 
-        handler.postDelayed(enterMain, SPLASH_DURATION_MS);
+        handler.postDelayed(enterNext, SPLASH_DURATION_MS);
+    }
+
+    /** 首次进入先走权限页（自动逐项申请），之后直接进主界面。 */
+    private void routeNext() {
+        boolean firstRun = !getSharedPreferences(PermissionActivity.PREFS_NAME, MODE_PRIVATE)
+                .getBoolean(PermissionActivity.PREF_FLOW_DONE, false);
+        if (firstRun) {
+            startActivity(new android.content.Intent(this, PermissionActivity.class)
+                    .putExtra(PermissionActivity.EXTRA_AUTO_FLOW, true));
+        } else {
+            startActivity(new android.content.Intent(this, MainActivity.class));
+        }
     }
 
     @Override
     protected void onDestroy() {
-        handler.removeCallbacks(enterMain);
+        handler.removeCallbacks(enterNext);
         super.onDestroy();
     }
 }
