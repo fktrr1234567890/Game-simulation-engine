@@ -4,11 +4,17 @@
     <string name="splash_tagline">让游戏随时随地，立即开玩</string>
     <string name="main_placeholder">主界面施工中</string>
     <string name="perm_title">权限检查</string>
-    <string name="perm_subtitle">以下权限都需要你在系统里亲自点同意，应用不能替你勾选。</string>
+    <string name="perm_subtitle">下面七项都要你在系统里亲自点同意，应用替你点不了。先看一眼清单，再点「开始逐个授权」。</string>
     <string name="perm_status_granted">已授权</string>
     <string name="perm_status_missing">未授权</string>
     <string name="perm_action_open">开启</string>
     <string name="perm_action_start">开始逐个授权</string>
     <string name="perm_action_recheck">重新检查</string>
+    <string name="perm_action_enter">全部已授权 · 进入主界面</string>
+    <string name="perm_action_continue">还差 %1$d 项 · 继续授权</string>
+    <string name="perm_hint_before_start">下面 %1$d 项还没开：%2$s。看完清单再点下面的按钮，系统会一项一项弹给你。</string>
+    <string name="perm_hint_missing">还差 %1$d 项没开：%2$s</string>
+    <string name="perm_hint_ready">七项都开好了，可以进主界面了。</string>
+    <string name="perm_toast_still_missing">还有 %1$d 项没授权，授权全部完成后才能进主界面</string>
     <string name="main_permission_entry">权限检查</string>
 </resources>

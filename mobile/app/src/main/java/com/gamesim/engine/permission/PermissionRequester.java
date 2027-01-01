@@ -21,6 +21,7 @@ public final class PermissionRequester {
 
     public static final int REQ_RUNTIME = 0x2101;
     public static final int REQ_SETTINGS = 0x2102;
+    public static final String SHORTCUT_ID = "gamesim_launch";
 
     private PermissionRequester() {
     }
@@ -75,7 +76,7 @@ public final class PermissionRequester {
                 Uri.parse("package:" + activity.getPackageName()));
     }
 
-    /** 桌面快捷方式：调系统「添加到主屏幕」确认框。 */
+    /** 桌面快捷方式：先把快捷方式发布到系统，再调「添加到主屏幕」确认框。 */
     public static boolean requestPinShortcut(Activity activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return false;
@@ -84,11 +85,19 @@ public final class PermissionRequester {
         if (manager == null || !manager.isRequestPinShortcutSupported()) {
             return false;
         }
-        ShortcutInfo info = new ShortcutInfo.Builder(activity, "gamesim_launch")
+        ShortcutInfo info = new ShortcutInfo.Builder(activity, SHORTCUT_ID)
                 .setShortLabel(activity.getString(R.string.app_name))
                 .setIcon(Icon.createWithResource(activity, R.drawable.ic_logo))
                 .setIntent(new Intent(activity, MainActivity.class).setAction(Intent.ACTION_VIEW))
                 .build();
+        try {
+            // 先发布成动态快捷方式，用户确认固定后系统才认得出来
+            java.util.List<ShortcutInfo> list = new java.util.ArrayList<>();
+            list.add(info);
+            manager.setDynamicShortcuts(list);
+        } catch (RuntimeException ignored) {
+            // 启动器不支持动态快捷方式时，下面的固定请求大概率也不会成功
+        }
         return manager.requestPinShortcut(info, null);
     }
 

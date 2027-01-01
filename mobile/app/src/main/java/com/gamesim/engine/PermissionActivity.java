@@ -7,6 +7,8 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import com.gamesim.engine.permission.PermissionCatalog;
 import com.gamesim.engine.permission.PermissionItem;
@@ -15,13 +17,16 @@ import com.gamesim.engine.permission.PermissionRow;
 import com.gamesim.engine.permission.PermissionScanner;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * 权限页：一进来先扫一遍真实授权状态，再逐项把用户带到系统里真授权：
- * 运行时权限调系统授权弹窗，特殊权限直接打开系统设置页。
+ * 权限页：进来只是「让你先看一眼清单」，不会自己弹系统框；
+ * 点了「开始逐个授权」之后，才一项一项拉起真实的系统授权界面。
+ * 七项没全部开完，绝不自动进主界面，也不会把流程记成已完成。
  */
 public class PermissionActivity extends Activity {
 
@@ -31,12 +36,16 @@ public class PermissionActivity extends Activity {
 
     private final List<PermissionItem> items = new ArrayList<>();
     private final Map<String, PermissionRow> rows = new LinkedHashMap<>();
+    private final Set<String> attempted = new HashSet<>();
 
     private LinearLayout container;
     private Button actionButton;
+    private TextView hintView;
     private int cursor = -1;
     private boolean chainActive;
+    private boolean startedOnce;
     private boolean autoFlow;
+    private boolean backPressedOnce;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,6 +55,7 @@ public class PermissionActivity extends Activity {
         autoFlow = getIntent().getBooleanExtra(EXTRA_AUTO_FLOW, false);
         container = findViewById(R.id.perm_container);
         actionButton = findViewById(R.id.perm_action);
+        hintView = findViewById(R.id.perm_hint);
 
         for (PermissionItem item : PermissionCatalog.items()) {
             items.add(item);
@@ -54,28 +64,36 @@ public class PermissionActivity extends Activity {
             container.addView(row);
         }
 
-        actionButton.setOnClickListener(view -> startFlow());
-        refreshStatus();
+        actionButton.setOnClickListener(view -> {
+            if (missingCount() == 0) {
+                enterMain();
+            } else {
+                startFlow();
+            }
+        });
 
-        if (autoFlow && !isFlowDone()) {
-            container.post(this::startFlow);
-        }
+        // 这里只做一次真实扫描并把清单摆出来，不主动弹任何系统框。
+        refreshStatus();
     }
 
     /** 从第一项开始顺序走系统授权。 */
     private void startFlow() {
         chainActive = true;
+        startedOnce = true;
+        attempted.clear();
         cursor = -1;
         step();
     }
 
+    /** 手动点某一行的「开启」，单独处理这一项。 */
     private void onRowAction(PermissionItem item) {
         chainActive = false;
         cursor = -1;
+        attempted.add(item.key);
         trigger(item);
     }
 
-    /** 找到下一个未授权的项并触发真实的系统入口。 */
+    /** 找到下一个还没授权、本轮还没试过的项，拉起真实系统入口。 */
     private void step() {
         refreshStatus();
         for (int i = cursor + 1; i < items.size(); i++) {
@@ -84,6 +102,10 @@ public class PermissionActivity extends Activity {
             if (PermissionScanner.isGranted(this, item.key)) {
                 continue;
             }
+            if (attempted.contains(item.key)) {
+                continue;
+            }
+            attempted.add(item.key);
             trigger(item);
             return;
         }
@@ -92,7 +114,7 @@ public class PermissionActivity extends Activity {
 
     private void trigger(PermissionItem item) {
         if (PermissionItem.KEY_SHORTCUT.equals(item.key)) {
-            // 系统「添加到主屏幕」确认框
+            // 系统「添加到主屏幕」确认框，成不成由系统说了算
             PermissionRequester.requestPinShortcut(this);
             afterSettled();
             return;
@@ -120,7 +142,7 @@ public class PermissionActivity extends Activity {
         }
         refreshStatus();
         if (deniedAndSilent(permissions)) {
-            // 系统已不再弹授权窗（用户选了「不再询问」/ 连续拒绝）→ 只能去设置页手动开
+            // 系统已不再弹授权窗（「不再询问」/ 连续拒绝）→ 只能去设置页手动开
             startActivityForResult(PermissionRequester.appDetailsIntent(this),
                     PermissionRequester.REQ_SETTINGS);
             return;
@@ -134,6 +156,15 @@ public class PermissionActivity extends Activity {
         if (requestCode == PermissionRequester.REQ_SETTINGS) {
             refreshStatus();
             afterSettled();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 从系统设置页返回时，状态立刻按真实结果刷新
+        if (!chainActive) {
+            refreshStatus();
         }
     }
 
@@ -161,23 +192,48 @@ public class PermissionActivity extends Activity {
         }
     }
 
+    /** 一轮走完：真的全部开好了才放行，少了任何一项都停在这一页。 */
     private void finishFlow() {
         chainActive = false;
         refreshStatus();
-        actionButton.setText(R.string.perm_action_recheck);
-        if (autoFlow) {
-            markFlowDone();
-            startActivity(new Intent(this, MainActivity.class));
-            overridePendingTransition(0, 0);
-            finish();
+        int missing = missingCount();
+        if (missing == 0) {
+            enterMain();
+            return;
         }
+        Toast.makeText(this, getString(R.string.perm_toast_still_missing, missing),
+                Toast.LENGTH_LONG).show();
+    }
+
+    private void enterMain() {
+        markFlowDone();
+        startActivity(new Intent(this, MainActivity.class));
+        overridePendingTransition(0, 0);
+        finish();
+    }
+
+    private int missingCount() {
+        int missing = 0;
+        for (PermissionItem item : items) {
+            if (!PermissionScanner.isGranted(this, item.key)) {
+                missing++;
+            }
+        }
+        return missing;
     }
 
     @Override
     public void onBackPressed() {
-        if (autoFlow) {
-            // 不想现在授权也不能卡死在权限页
-            markFlowDone();
+        int missing = missingCount();
+        if (autoFlow && missing > 0) {
+            if (!backPressedOnce) {
+                // 第一次按返回不放行，只提醒还差几项
+                backPressedOnce = true;
+                Toast.makeText(this, getString(R.string.perm_toast_still_missing, missing),
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+            // 再按一次才先回主界面，但不标记完成，下次进来还会提醒授权
             startActivity(new Intent(this, MainActivity.class));
             finish();
             return;
@@ -186,22 +242,38 @@ public class PermissionActivity extends Activity {
     }
 
     private void refreshStatus() {
+        StringBuilder missingNames = new StringBuilder();
+        int missing = 0;
         for (PermissionItem item : items) {
+            boolean granted = PermissionScanner.isGranted(this, item.key);
             PermissionRow row = rows.get(item.key);
             if (row != null) {
-                row.render(PermissionScanner.isGranted(this, item.key));
+                row.render(granted);
             }
+            if (!granted) {
+                missing++;
+                if (missingNames.length() > 0) {
+                    missingNames.append("、");
+                }
+                missingNames.append(item.title);
+            }
+        }
+
+        if (missing == 0) {
+            hintView.setText(R.string.perm_hint_ready);
+            actionButton.setText(R.string.perm_action_enter);
+        } else if (startedOnce) {
+            hintView.setText(getString(R.string.perm_hint_missing, missing, missingNames.toString()));
+            actionButton.setText(getString(R.string.perm_action_continue, missing));
+        } else {
+            hintView.setText(getString(R.string.perm_hint_before_start, missing,
+                    missingNames.toString()));
+            actionButton.setText(R.string.perm_action_start);
         }
     }
 
-    private boolean isFlowDone() {
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        return prefs.getBoolean(PREF_FLOW_DONE, false);
-    }
-
     private void markFlowDone() {
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
-                .putBoolean(PREF_FLOW_DONE, true)
-                .apply();
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        prefs.edit().putBoolean(PREF_FLOW_DONE, true).apply();
     }
 }
