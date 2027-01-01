@@ -4,14 +4,13 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import com.gamesim.engine.env.EnvCatalog;
 import com.gamesim.engine.env.EnvPack;
 import com.gamesim.engine.env.EnvStore;
 
 /**
- * 主界面：显示当前装好的游戏环境，并提供启动 / 换环境 / 复查权限的入口。
+ * 主界面：显示当前装好的游戏环境，并提供进入游戏选择 / 换环境 / 复查权限的入口。
  */
 public class MainActivity extends Activity {
 
@@ -48,7 +47,8 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(this, EnvSetupActivity.class));
                 return;
             }
-            Toast.makeText(this, getString(R.string.main_launch_hint), Toast.LENGTH_SHORT).show();
+            // 进游戏选择页：左边列表（第一个是 Steam），右边帧率 / 设置 / 启动
+            startActivity(new Intent(this, GamePickerActivity.class));
         });
     }
 
