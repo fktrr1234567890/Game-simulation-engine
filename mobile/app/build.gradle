@@ -11,14 +11,21 @@ android {
         applicationId "com.gamesim.engine"
         minSdk 24
         targetSdk 34
-        versionCode 6
-        versionName "1.4.0"
+        versionCode 7
+        versionName "1.4.1"
     }
 
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    sourceSets {
+        main {
+            // 仓库里的 envs/ 目录直接打进 APK 当离线兜底（内容与线上文件一模一样）
+            assets.srcDirs += '../../envs'
         }
     }
 

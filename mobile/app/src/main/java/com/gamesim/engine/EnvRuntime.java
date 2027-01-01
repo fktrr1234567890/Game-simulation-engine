@@ -25,8 +25,13 @@ final class EnvRuntime {
 
     /** 开源 Wine 前端（Winlator）官方发布页与直链。 */
     static final String WINLATOR_PKG = "com.winlator";
-    static final String WINLATOR_URL =
-            "https://github.com/brunodev85/winlator/releases/download/v11.3.0/Winlator_11.3.apk";
+    /** 国内直连 GitHub 经常超时，走 ghproxy 镜像，同时留三条备选。 */
+    static final String[] WINLATOR_URLS = {
+            "https://ghproxy.net/https://github.com/brunodev85/winlator/releases/download/v11.3.0/Winlator_11.3.apk",
+            "https://gh-proxy.com/https://github.com/brunodev85/winlator/releases/download/v11.3.0/Winlator_11.3.apk",
+            "https://github.com/brunodev85/winlator/releases/download/v11.3.0/Winlator_11.3.apk"
+    };
+    static final String WINLATOR_URL = WINLATOR_URLS[0];
     static final String WINLATOR_PAGE = "https://github.com/brunodev85/winlator/releases";
 
     private static final String ACTION_INSTALL_STATUS = "com.gamesim.engine.INSTALL_STATUS";

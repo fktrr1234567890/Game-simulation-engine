@@ -5,17 +5,14 @@ import android.os.Handler;
 import android.os.Looper;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 真下载：把环境包里的每个文件依次拉到手机上（HttpURLConnection，带进度回调）。
- * 全部下完再写一个 installed.flag，之后才算「环境就绪」。
+ * 真下载：把环境包里的每个文件依次拉到手机上（带进度回调）。
+ * 每个文件都走 NetMirror 的多源通道（国内连不上 raw.githubusercontent 时自动换镜像），
+ * 所有网络源都不通时退回 APK 内置的同一份文件。全部下完才写 installed.flag，之后才算「环境就绪」。
  */
 public final class EnvDownloader {
 
@@ -48,7 +45,7 @@ public final class EnvDownloader {
                     int count = files.size();
                     for (int i = 0; i < count; i++) {
                         String name = files.get(i);
-                        fetch(pack.urlOf(name), new File(dir, name), i + 1, count, listener);
+                        fetch(app, pack.id, name, new File(dir, name), i + 1, count, listener);
                     }
 
                     File flag = EnvStore.readyFlag(app, pack.id);
@@ -63,61 +60,31 @@ public final class EnvDownloader {
         }, "env-download").start();
     }
 
-    /** 下一个文件，边下边报进度。 */
-    private void fetch(String url, File target, int index, int count, Listener listener)
-            throws IOException {
-        HttpURLConnection conn = null;
-        File tmp = new File(target.getPath() + ".part");
-        try {
-            conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(30000);
-            conn.setRequestProperty("User-Agent", "GameSimulationEngine/1.2");
-            conn.setInstanceFollowRedirects(true);
-            conn.connect();
-
-            int code = conn.getResponseCode();
-            if (code != HttpURLConnection.HTTP_OK) {
-                throw new IOException("下载 " + target.getName() + " 失败，服务器返回 " + code);
-            }
-
-            long total = conn.getContentLength();
-            InputStream in = conn.getInputStream();
-            FileOutputStream out = new FileOutputStream(tmp);
-            byte[] buffer = new byte[8192];
-            long done = 0;
-            int lastPercent = -1;
-            int read;
-            notifyProgress(listener, index, count, 0, 0, total);
-            while ((read = in.read(buffer)) != -1) {
-                out.write(buffer, 0, read);
-                done += read;
-                int percent = total > 0 ? (int) (done * 100 / total) : -1;
-                if (percent != lastPercent) {
-                    lastPercent = percent;
+    /** 一个文件：多源下载，全不通就用内置副本。 */
+    private void fetch(Context context, String packId, String name, File target,
+                       int index, int count, Listener listener) throws IOException {
+        final int[] last = {-1};
+        NetMirror.Progress progress = new NetMirror.Progress() {
+            @Override
+            public void onProgress(int percent, long done, long total) {
+                if (percent != last[0]) {
+                    last[0] = percent;
                     notifyProgress(listener, index, count, percent, done, total);
                 }
             }
-            out.flush();
-            out.close();
-            in.close();
+        };
 
-            if (tmp.length() <= 0) {
-                throw new IOException(target.getName() + " 下载到的是空文件");
-            }
-            if (target.exists() && !target.delete()) {
-                throw new IOException("覆盖旧文件失败：" + target.getName());
-            }
-            if (!tmp.renameTo(target)) {
-                throw new IOException("写入文件失败：" + target.getName());
-            }
-        } finally {
-            if (conn != null) {
-                conn.disconnect();
-            }
-            if (tmp.exists() && tmp.length() != target.length()) {
-                //noinspection ResultOfMethodCallIgnored
-                tmp.delete();
+        try {
+            NetMirror.fetchWithFallback(packId + "/" + name, target, progress);
+            return;
+        } catch (IOException network) {
+            // 这一轮网络全都不通：用 APK 内置的同一份文件（内容来自仓库 envs/，一模一样）
+            try {
+                NetMirror.copyAsset(context, packId + "/" + name, target);
+                notifyProgress(listener, index, count, 100, target.length(), target.length());
+            } catch (IOException assetError) {
+                throw new IOException(name + " 下载失败（" + network.getMessage()
+                        + "），内置副本也读不到：" + assetError.getMessage());
             }
         }
     }
