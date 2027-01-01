@@ -1,0 +1,49 @@
+{
+  "pack": "pc-win7",
+  "os": {
+    "family": "windows",
+    "version": "7"
+  },
+  "runtime": {
+    "renderer": "directx9",
+    "resolution": "1024x768",
+    "target_fps": 30,
+    "launcher": "GameSim Launcher 0.3",
+    "runtime_pending": true
+  },
+  "save_dir": "C:/GameSim/saves",
+  "games": [
+    {
+      "id": "starcraft",
+      "name": "星际争霸",
+      "entry": "StarCraft.exe",
+      "args": "-compat winxp",
+      "workdir": "games/starcraft",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "rich4",
+      "name": "大富翁4",
+      "entry": "rich4.exe",
+      "args": "-window",
+      "workdir": "games/rich4",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "pal",
+      "name": "仙剑奇侠传",
+      "entry": "pal.exe",
+      "args": "-compat winxp",
+      "workdir": "games/pal",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "roadrash",
+      "name": "暴力摩托",
+      "entry": "roadrash.exe",
+      "args": "-compat winxp -nosound",
+      "workdir": "games/roadrash",
+      "status": "待接入运行镜像"
+    }
+  ]
+}

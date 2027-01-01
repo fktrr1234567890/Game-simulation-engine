@@ -1,0 +1,49 @@
+{
+  "pack": "pc-win11",
+  "os": {
+    "family": "windows",
+    "version": "11"
+  },
+  "runtime": {
+    "renderer": "directx12",
+    "resolution": "1920x1080",
+    "target_fps": 120,
+    "launcher": "GameSim Launcher 0.3",
+    "runtime_pending": true
+  },
+  "save_dir": "C:/GameSim/saves",
+  "games": [
+    {
+      "id": "dead-cells",
+      "name": "死亡细胞",
+      "entry": "DeadCells.exe",
+      "args": "-force-d3d12 -vsync 1",
+      "workdir": "games/dead-cells",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "hollow-knight",
+      "name": "空洞骑士",
+      "entry": "hollow_knight.exe",
+      "args": "-screen-fullscreen 1",
+      "workdir": "games/hollow-knight",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "hades",
+      "name": "哈迪斯",
+      "entry": "Hades.exe",
+      "args": "-screen-width 1920 -screen-height 1080",
+      "workdir": "games/hades",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "cuphead",
+      "name": "茶杯头",
+      "entry": "Cuphead.exe",
+      "args": "-screen-fullscreen 1",
+      "workdir": "games/cuphead",
+      "status": "待接入运行镜像"
+    }
+  ]
+}

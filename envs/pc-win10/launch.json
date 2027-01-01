@@ -1,0 +1,49 @@
+{
+  "pack": "pc-win10",
+  "os": {
+    "family": "windows",
+    "version": "10"
+  },
+  "runtime": {
+    "renderer": "directx11",
+    "resolution": "1280x720",
+    "target_fps": 60,
+    "launcher": "GameSim Launcher 0.3",
+    "runtime_pending": true
+  },
+  "save_dir": "C:/GameSim/saves",
+  "games": [
+    {
+      "id": "warcraft3",
+      "name": "魔兽争霸3",
+      "entry": "Warcraft III.exe",
+      "args": "-window -opengl",
+      "workdir": "games/warcraft3",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "cs16",
+      "name": "CS 1.6",
+      "entry": "hl.exe",
+      "args": "-game cstrike -console",
+      "workdir": "games/cs16",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "red-alert2",
+      "name": "红色警戒2",
+      "entry": "ra2.exe",
+      "args": "-cd -win",
+      "workdir": "games/red-alert2",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "aoe2",
+      "name": "帝国时代2",
+      "entry": "AoK HD.exe",
+      "args": "-windowed",
+      "workdir": "games/aoe2",
+      "status": "待接入运行镜像"
+    }
+  ]
+}
