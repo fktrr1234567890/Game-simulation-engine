@@ -12,7 +12,16 @@ add_executable(GameSimulationEngine WIN32 MACOSX_BUNDLE
     src/main.cpp
     src/splashwindow.h
     src/splashwindow.cpp
+    src/capability/capabilityitem.h
+    src/capability/capabilityprobe.h
+    src/capability/capabilityprobe.cpp
+    src/capability/capabilityrow.h
+    src/capability/capabilityrow.cpp
+    src/capability/capabilitywindow.h
+    src/capability/capabilitywindow.cpp
 )
+
+target_include_directories(GameSimulationEngine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 target_link_libraries(GameSimulationEngine PRIVATE
     Qt${QT_VERSION_MAJOR}::Widgets
