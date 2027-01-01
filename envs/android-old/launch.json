@@ -1,0 +1,49 @@
+{
+  "pack": "android-old",
+  "os": {
+    "family": "android",
+    "version": "8-10"
+  },
+  "runtime": {
+    "renderer": "opengl-es2",
+    "resolution": "854x480",
+    "target_fps": 60,
+    "launcher": "GameSim Launcher 0.3",
+    "runtime_pending": true
+  },
+  "save_dir": "/sdcard/GameSim/saves",
+  "games": [
+    {
+      "id": "angry-birds",
+      "name": "愤怒的小鸟",
+      "entry": "com.rovio.angrybirds",
+      "args": "--activity Main",
+      "workdir": "games/angry-birds",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "pvz",
+      "name": "植物大战僵尸",
+      "entry": "com.popcap.pvz",
+      "args": "--activity Main",
+      "workdir": "games/pvz",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "cut-the-rope",
+      "name": "割绳子",
+      "entry": "com.zeptolab.ctr",
+      "args": "--activity Main",
+      "workdir": "games/cut-the-rope",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "temple-run",
+      "name": "神庙逃亡",
+      "entry": "com.imangi.templerun",
+      "args": "--activity Main",
+      "workdir": "games/temple-run",
+      "status": "待接入运行镜像"
+    }
+  ]
+}

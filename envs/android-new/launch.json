@@ -1,0 +1,49 @@
+{
+  "pack": "android-new",
+  "os": {
+    "family": "android",
+    "version": "11-15"
+  },
+  "runtime": {
+    "renderer": "vulkan",
+    "resolution": "1080x2400",
+    "target_fps": 120,
+    "launcher": "GameSim Launcher 0.3",
+    "runtime_pending": true
+  },
+  "save_dir": "/sdcard/GameSim/saves",
+  "games": [
+    {
+      "id": "egg-party",
+      "name": "蛋仔派对",
+      "entry": "com.netease.party",
+      "args": "--activity Main",
+      "workdir": "games/egg-party",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "minecraft-pe",
+      "name": "我的世界",
+      "entry": "com.mojang.minecraftpe",
+      "args": "--activity Main",
+      "workdir": "games/minecraft-pe",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "soul-knight",
+      "name": "元气骑士",
+      "entry": "com.chillyroom.soulknight",
+      "args": "--activity Main",
+      "workdir": "games/soul-knight",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "sky",
+      "name": "光·遇",
+      "entry": "com.tgc.sky.android",
+      "args": "--activity Main",
+      "workdir": "games/sky",
+      "status": "待接入运行镜像"
+    }
+  ]
+}

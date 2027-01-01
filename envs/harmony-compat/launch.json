@@ -1,0 +1,49 @@
+{
+  "pack": "harmony-compat",
+  "os": {
+    "family": "harmony",
+    "version": "compat"
+  },
+  "runtime": {
+    "renderer": "harmony-gles",
+    "resolution": "1080x2340",
+    "target_fps": 90,
+    "launcher": "GameSim Launcher 0.3",
+    "runtime_pending": true
+  },
+  "save_dir": "/sdcard/GameSim/saves",
+  "games": [
+    {
+      "id": "egg-party",
+      "name": "蛋仔派对",
+      "entry": "com.netease.party",
+      "args": "--ability EntryAbility",
+      "workdir": "games/egg-party",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "soul-knight",
+      "name": "元气骑士",
+      "entry": "com.chillyroom.soulknight",
+      "args": "--ability EntryAbility",
+      "workdir": "games/soul-knight",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "sky",
+      "name": "光·遇",
+      "entry": "com.tgc.sky.android",
+      "args": "--ability EntryAbility",
+      "workdir": "games/sky",
+      "status": "待接入运行镜像"
+    },
+    {
+      "id": "clash",
+      "name": "部落冲突",
+      "entry": "com.supercell.clashofclans",
+      "args": "--ability EntryAbility",
+      "workdir": "games/clash",
+      "status": "待接入运行镜像"
+    }
+  ]
+}
