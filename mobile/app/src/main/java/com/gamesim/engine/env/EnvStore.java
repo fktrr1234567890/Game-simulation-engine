@@ -49,7 +49,8 @@ public final class EnvStore {
         if (id == null) {
             return false;
         }
-        return packFile(context, id).exists();
+        // 所有文件下完才会写这个标记，缺文件就不算装好
+        return readyFlag(context, id).exists() && packFile(context, id).exists();
     }
 
     /** 环境包在手机上的存放目录。 */
@@ -58,6 +59,24 @@ public final class EnvStore {
     }
 
     public static File packFile(Context context, String packId) {
-        return new File(packDir(context, packId), "pack.json");
+        return new File(packDir(context, packId), EnvPack.FILE_PACK);
+    }
+
+    /** 全部文件下载完成后写的就绪标记。 */
+    public static File readyFlag(Context context, String packId) {
+        return new File(packDir(context, packId), "installed.flag");
+    }
+
+    /** 整个环境包占用的字节数（主界面显示用）。 */
+    public static long packBytes(Context context, String packId) {
+        File[] files = packDir(context, packId).listFiles();
+        if (files == null) {
+            return 0;
+        }
+        long total = 0;
+        for (File file : files) {
+            total += file.length();
+        }
+        return total;
     }
 }
