@@ -1,0 +1,17 @@
+# 构建中间产物
+build/
+.gradle/
+local.properties
+*.iml
+.idea/
+.cxx/
+*.user
+*.o
+*.obj
+*.so
+*.a
+*.dll
+*.exe
+*.apk
+*.aab
+*.ico
