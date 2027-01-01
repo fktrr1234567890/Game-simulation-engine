@@ -1,6 +1,7 @@
 #include <QApplication>
 #include <QLabel>
 #include <QVBoxLayout>
+#include <QWidget>
 
 #include "splashwindow.h"
 
