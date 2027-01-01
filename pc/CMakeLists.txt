@@ -28,6 +28,10 @@ add_executable(GameSimulationEngine WIN32 MACOSX_BUNDLE
     src/env/envdownloader.cpp
     src/env/envsetupwindow.h
     src/env/envsetupwindow.cpp
+    src/game/steamlauncher.h
+    src/game/steamlauncher.cpp
+    src/game/gamepickerwindow.h
+    src/game/gamepickerwindow.cpp
 )
 
 target_include_directories(GameSimulationEngine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

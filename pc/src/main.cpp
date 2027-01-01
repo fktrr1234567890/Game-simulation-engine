@@ -10,6 +10,7 @@
 #include "env/envcatalog.h"
 #include "env/envsetupwindow.h"
 #include "env/envstore.h"
+#include "game/gamepickerwindow.h"
 #include "splashwindow.h"
 
 namespace {
@@ -117,8 +118,10 @@ QWidget *buildMainWindow()
                                      QStringLiteral("环境还没准备好，先去「更换设备 / 系统」装一个。"));
             return;
         }
-        QMessageBox::information(main, QStringLiteral("游戏模拟引擎"),
-                                 QStringLiteral("环境已就绪，游戏接入中，这个按钮后面会直接进游戏。"));
+        // 进游戏选择页：左边列表（第一个是 Steam），右边帧率 / 设置 / 启动
+        auto *picker = new GamePickerWindow();
+        picker->setAttribute(Qt::WA_DeleteOnClose);
+        picker->show();
     });
 
     QObject::connect(changeEnv, &QPushButton::clicked, main, [main, refresh]() {
@@ -141,7 +144,7 @@ QWidget *buildMainWindow()
 
 /**
  * 电脑端入口：启动页 2 秒（白底 + 图标 + 标语）→ 首次系统能力自检 → 装环境（选设备 → 选系统 →
- * 下载环境包）→ 主界面。
+ * 下载环境包）→ 主界面 → 游戏选择（第一个是 Steam，直接拉起真实 steam.exe）。
  */
 int main(int argc, char *argv[])
 {
