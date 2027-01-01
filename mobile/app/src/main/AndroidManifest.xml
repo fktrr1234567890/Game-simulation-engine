@@ -23,6 +23,10 @@
     <!-- 相机 -->
     <uses-permission android:name="android.permission.CAMERA" />
 
+    <!-- 下载游戏环境包 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- 读取日历 -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
@@ -50,6 +54,11 @@
 
         <activity
             android:name=".PermissionActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".EnvSetupActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
 
