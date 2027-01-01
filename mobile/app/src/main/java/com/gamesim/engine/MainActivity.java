@@ -73,8 +73,24 @@ public class MainActivity extends Activity {
         envMeta.setText(getString(R.string.main_current_env,
                 EnvCatalog.deviceTitle(pack.device) + " · " + pack.system));
         envTitle.setText(pack.title);
-        envDesc.setText(pack.desc + "\n包含游戏：" + join(pack.games));
+        String size = humanSize(EnvStore.packBytes(this, pack.id));
+        envDesc.setText(pack.desc + "\n包含游戏：" + join(pack.games)
+                + "\n环境包：" + pack.files().length + " 个文件 · " + size + "（已装在本机）");
         launchButton.setText(R.string.main_launch);
+    }
+
+    private String humanSize(long bytes) {
+        if (bytes <= 0) {
+            return "0 B";
+        }
+        if (bytes < 1024) {
+            return bytes + " B";
+        }
+        double kb = bytes / 1024.0;
+        if (kb < 1024) {
+            return String.format(java.util.Locale.US, "%.1f KB", kb);
+        }
+        return String.format(java.util.Locale.US, "%.1f MB", kb / 1024.0);
     }
 
     private String join(String[] values) {
