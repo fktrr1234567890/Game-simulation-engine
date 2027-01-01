@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">游戏模拟引擎</string>
+    <string name="splash_tagline">让游戏随时随地，立即开玩</string>
+    <string name="main_placeholder">主界面施工中</string>
+</resources>

@@ -1,0 +1,4 @@
+// 根构建脚本：只声明插件版本，模块级配置见 app/build.gradle
+plugins {
+    id 'com.android.application' version '8.1.4' apply false
+}
