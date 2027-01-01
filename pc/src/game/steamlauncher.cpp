@@ -33,8 +33,6 @@ QString fromRegistry()
             return exe;
         }
     }
-#else
-    Q_UNUSED(0)
 #endif
     return QString();
 }
@@ -96,6 +94,5 @@ void SteamLauncher::openDownloadPage()
 
 QString SteamLauncher::mappedDownloadsDir(const QString &packId)
 {
-    // 电脑端的 C 盘映射也走应用自己的目录，显示是 C:\，实际落在这里
     return QDir(EnvStore::packDir(packId)).filePath(QStringLiteral("drive_c/Downloads"));
 }
