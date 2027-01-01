@@ -80,8 +80,7 @@ public class EnvSetupActivity extends Activity {
     private void render() {
         container.removeAllViews();
         primaryButton.setEnabled(!downloading);
-        secondaryButton.setVisibility(step == STEP_DEVICE || step == STEP_READY
-                ? View.GONE : View.VISIBLE);
+        secondaryButton.setVisibility(step == STEP_DEVICE ? View.GONE : View.VISIBLE);
 
         switch (step) {
             case STEP_DEVICE:
@@ -103,6 +102,10 @@ public class EnvSetupActivity extends Activity {
         stepLabel.setText(R.string.env_step_1);
         titleView.setText(R.string.env_title_device);
         subtitleView.setText(R.string.env_subtitle_device);
+        secondaryButton.setText(R.string.env_back);
+        progressBar.setVisibility(View.GONE);
+        statusView.setVisibility(View.GONE);
+
         primaryButton.setText(R.string.env_next);
         primaryButton.setOnClickListener(view -> {
             if (device == null) {
@@ -118,15 +121,18 @@ public class EnvSetupActivity extends Activity {
                     device = EnvCatalog.DEVICE_PC;
                     system = null;
                     EnvStore.setDevice(this, device);
+                    EnvStore.setSystem(this, null);
                     step = STEP_SYSTEM;
                     render();
                 }));
 
         container.addView(card("手机", "安卓 / 鸿蒙环境：模拟一台手游机，跑手机游戏。",
-                "可选 Android 8-10 / 11-15 / 鸿蒙兼容", EnvCatalog.DEVICE_PHONE.equals(device), view -> {
+                "可选 Android 8-10 / 11-15 / 鸿蒙兼容", EnvCatalog.DEVICE_PHONE.equals(device),
+                view -> {
                     device = EnvCatalog.DEVICE_PHONE;
                     system = null;
                     EnvStore.setDevice(this, device);
+                    EnvStore.setSystem(this, null);
                     step = STEP_SYSTEM;
                     render();
                 }));
@@ -137,6 +143,10 @@ public class EnvSetupActivity extends Activity {
         titleView.setText(getString(R.string.env_title_system,
                 EnvCatalog.deviceTitle(device == null ? EnvCatalog.DEVICE_PHONE : device)));
         subtitleView.setText(R.string.env_subtitle_system);
+        secondaryButton.setText(R.string.env_back);
+        progressBar.setVisibility(View.GONE);
+        statusView.setVisibility(View.GONE);
+
         primaryButton.setText(R.string.env_next);
         primaryButton.setOnClickListener(view -> {
             if (system == null) {
@@ -166,6 +176,7 @@ public class EnvSetupActivity extends Activity {
         stepLabel.setText(R.string.env_step_3);
         titleView.setText(R.string.env_title_pack);
         subtitleView.setText(R.string.env_subtitle_pack);
+        secondaryButton.setText(R.string.env_back);
 
         final EnvPack pack = EnvCatalog.packFor(device, system);
         if (pack == null) {
@@ -193,14 +204,12 @@ public class EnvSetupActivity extends Activity {
             statusView.setText(R.string.env_status_done);
             primaryButton.setText(R.string.env_enter);
             primaryButton.setOnClickListener(view -> goMain());
-            secondaryButton.setVisibility(View.VISIBLE);
         } else {
             progressBar.setVisibility(downloading ? View.VISIBLE : View.GONE);
             statusView.setVisibility(downloading || downloadStatus == STATUS_ERROR
                     ? View.VISIBLE : View.GONE);
             primaryButton.setText(R.string.env_download);
             primaryButton.setOnClickListener(view -> startDownload(pack));
-            secondaryButton.setVisibility(View.VISIBLE);
         }
     }
 
@@ -213,7 +222,9 @@ public class EnvSetupActivity extends Activity {
         if (pack != null) {
             container.addView(card(pack.title,
                     pack.desc + "\n包含游戏：" + join(pack.games),
-                    "已就绪 · " + EnvCatalog.deviceTitle(pack.device) + " · " + pack.system,
+                    "已就绪 · " + EnvCatalog.deviceTitle(pack.device) + " · " + pack.system
+                            + " · " + pack.files().length + " 个文件 · "
+                            + humanSize(EnvStore.packBytes(this, pack.id)),
                     true, null));
         } else {
             container.addView(note(getString(R.string.env_pack_missing)));
@@ -228,8 +239,8 @@ public class EnvSetupActivity extends Activity {
         secondaryButton.setText(R.string.env_change);
         secondaryButton.setOnClickListener(view -> {
             step = STEP_DEVICE;
+            downloadStatus = STATUS_IDLE;
             render();
-            secondaryButton.setText(R.string.env_back);
         });
     }
 
@@ -248,11 +259,14 @@ public class EnvSetupActivity extends Activity {
 
         downloader.download(this, pack, new EnvDownloader.Listener() {
             @Override
-            public void onProgress(int percent, long bytes, long total) {
+            public void onProgress(int fileIndex, int fileCount, int percent, long bytes,
+                                   long total) {
+                // 总进度 = 已完成的文件 + 当前文件进度，这样多文件也能看到连续进度
+                int overall = (int) (((fileIndex - 1) * 100L + Math.max(percent, 0)) / fileCount);
+                progressBar.setProgress(overall);
                 if (percent >= 0) {
-                    progressBar.setProgress(percent);
-                    statusView.setText(getString(R.string.env_status_progress, percent,
-                            humanSize(bytes), humanSize(total)));
+                    statusView.setText(getString(R.string.env_status_progress,
+                            fileIndex, fileCount, percent, humanSize(bytes), humanSize(total)));
                 } else {
                     statusView.setText(getString(R.string.env_status_progress_unknown,
                             humanSize(bytes)));
@@ -260,13 +274,13 @@ public class EnvSetupActivity extends Activity {
             }
 
             @Override
-            public void onDone(File file) {
+            public void onDone(File dir) {
                 downloading = false;
                 downloadStatus = STATUS_DONE;
                 EnvStore.markInstalled(EnvSetupActivity.this, pack.id);
                 progressBar.setProgress(100);
                 statusView.setText(getString(R.string.env_status_done_size,
-                        humanSize(file.length())));
+                        humanSize(EnvStore.packBytes(EnvSetupActivity.this, pack.id))));
                 primaryButton.setEnabled(true);
                 primaryButton.setText(R.string.env_enter);
                 primaryButton.setOnClickListener(view -> goMain());
