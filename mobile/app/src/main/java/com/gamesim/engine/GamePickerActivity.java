@@ -37,9 +37,9 @@ import java.util.List;
  * 游戏选择页：左边是游戏列表（第一个永远是 Steam），右边是这一个游戏的帧率 / 画质 / 输入 / 存储
  * 和最重要的「启动」。
  *
- * 关于 Steam：我们不在手机里假装跑一个假的 Steam，而是把 C 盘映射到应用私有目录
- * （envs/<包>/drive_c），把 Steam 官方安装包真下到 C:\Downloads 里，再用环境里的 Wine 运行层
- * 去启动它——所以游戏“存 C 盘”只是显示，落盘其实在手机上。
+ * 关于 Steam：C 盘（drive_c）放在公共目录 /sdcard/Download/GameSim/<包>/drive_c，��来 Winlator
+ * 那边能当外部盘看到同一块地方；Steam 官方安装包真下到 C:\Downloads，启动时交给运行层去跑。
+ * 游戏“存 C 盘”只是显示，落盘其实在手机上。
  */
 public class GamePickerActivity extends Activity {
 
@@ -75,7 +75,7 @@ public class GamePickerActivity extends Activity {
     private Button launchButton;
     private TextView keyboardToggle;
 
-    /** C 盘：应用私有目录，卸载应用就一起没了。 */
+    /** C 盘：公共目录（/sdcard/Download/GameSim/<包>/drive_c），运行层能看到。 */
     private File driveC;
 
     @Override
@@ -283,6 +283,9 @@ public class GamePickerActivity extends Activity {
                 : setupFile().exists()
                     ? "已下好官方安装包：C:\\Downloads\\SteamSetup.exe"
                     : "还没装，点启动会自动下 Steam 官方安装包"));
+        detailBox.addView(infoLine(EnvRuntime.winlatorInstalled(this)
+                ? "运行层：Winlator（已装）"
+                : "运行层：未装（安卓本身跑不了 exe，需要一层 Wine）"));
 
         // 启动
         launchButton = new Button(this);
@@ -312,12 +315,36 @@ public class GamePickerActivity extends Activity {
         });
         detailBox.addView(launchButton);
 
+        final boolean runtimeReady = EnvRuntime.winlatorInstalled(this);
+        Button runtime = new Button(this);
+        runtime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        runtime.setTextColor(runtimeReady ? COLOR_BLUE : COLOR_TEXT);
+        runtime.setBackgroundResource(R.drawable.card_option);
+        runtime.setAllCaps(false);
+        runtime.setText(runtimeReady
+                ? "打开 Winlator（在里面双击 steam.exe）"
+                : "一键装运行层 Winlator（约 150 MB）");
+        LinearLayout.LayoutParams runtimeParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        runtimeParams.topMargin = dp(10);
+        runtime.setLayoutParams(runtimeParams);
+        runtime.setOnClickListener(v -> {
+            if (downloading) {
+                log("还在下载，等一下");
+                return;
+            }
+            if (EnvRuntime.winlatorInstalled(this)) {
+                startInWine(steamExe().exists() ? steamExe() : setupFile());
+            } else {
+                downloadWinlator();
+            }
+        });
+        detailBox.addView(runtime);
+
         TextView copy = text("复制这个环境的 C 盘路径", 12, COLOR_BLUE);
         copy.setPadding(0, dp(10), 0, dp(4));
         copy.setOnClickListener(v -> {
-            ClipboardManager manager =
-                    (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            manager.setPrimaryClip(ClipData.newPlainText("drive_c", driveC.getAbsolutePath()));
+            copyText(driveC.getAbsolutePath());
             Toast.makeText(this, "路径已复制", Toast.LENGTH_SHORT).show();
         });
         detailBox.addView(copy);
@@ -326,11 +353,8 @@ public class GamePickerActivity extends Activity {
     // ---------------- Steam ----------------
 
     private void ensureDriveC() {
-        driveC = new File(EnvStore.packDir(this, pack.id), "drive_c");
-        mkdirs(new File(driveC, "Steam"));
-        mkdirs(new File(driveC, "Downloads"));
-        mkdirs(new File(driveC, "Program Files (x86)/Steam/steamapps/common"));
-        mkdirs(new File(driveC, "GameSim/saves"));
+        // C 盘放在公共存储（/sdcard/Download/GameSim/<包>/drive_c），Winlator 那边能看到同一块地方
+        driveC = EnvRuntime.driveC(this, pack.id);
     }
 
     private File steamExe() {
@@ -347,7 +371,7 @@ public class GamePickerActivity extends Activity {
             return;
         }
         if (setupFile().exists() && setupFile().length() > 0) {
-            log("已有官方安装包，交给环境里的 Wine 安装");
+            log("已有官方安装包，交给环境里的运行层安装");
             startInWine(setupFile());
             return;
         }
@@ -364,7 +388,7 @@ public class GamePickerActivity extends Activity {
                 conn = (HttpURLConnection) new URL(STEAM_SETUP_URL).openConnection();
                 conn.setConnectTimeout(15000);
                 conn.setReadTimeout(30000);
-                conn.setRequestProperty("User-Agent", "GameSimulationEngine/1.3");
+                conn.setRequestProperty("User-Agent", "GameSimulationEngine/1.4");
                 conn.setInstanceFollowRedirects(true);
                 conn.connect();
                 int code = conn.getResponseCode();
@@ -403,7 +427,7 @@ public class GamePickerActivity extends Activity {
                 main.post(() -> {
                     downloading = false;
                     log("官方安装包已放到 C:\\Downloads\\SteamSetup.exe（"
-                            + humanSize(setupFile().length()) + "），现在交给 Wine 安装");
+                            + humanSize(setupFile().length()) + "），现在交给运行层安装");
                     renderDetail();
                     startInWine(setupFile());
                 });
@@ -426,31 +450,115 @@ public class GamePickerActivity extends Activity {
         }, "steam-download").start();
     }
 
-    /** 用环境里的 Wine 运行层拉起一个 exe；没有运行层就如实说清楚。 */
+    /** 把 exe 交给环境里的运行层（Winlator）打开；没装就引导去装。 */
     private void startInWine(File target) {
-        String[] frontEnds = {"com.winlator", "com.winlator.cmod", "com.winlator.box64"};
-        for (String pkg : frontEnds) {
-            Intent intent = getPackageManager().getLaunchIntentForPackage(pkg);
-            if (intent == null) {
-                continue;
-            }
-            intent.putExtra("exe", target.getAbsolutePath());
-            intent.putExtra("prefix", driveC.getAbsolutePath());
-            intent.putExtra("drive_c", driveC.getAbsolutePath());
-            try {
-                startActivity(intent);
-                log("已交给 " + pkg + " 启动：" + target.getName());
-                Toast.makeText(this, "正在环境里启动 " + target.getName(), Toast.LENGTH_SHORT)
-                        .show();
-                return;
-            } catch (Exception e) {
-                log("调用失败：" + e.getMessage());
-            }
+        if (!EnvRuntime.winlatorInstalled(this)) {
+            log("这台手机还没装运行层，先装 Winlator（下面那个按钮）");
+            Toast.makeText(this, "先装运行层，装完再点启动", Toast.LENGTH_LONG).show();
+            return;
         }
-        log("这台手机还没装 Wine 运行层，exe 已经在 C 盘里了：");
-        log(target.getAbsolutePath());
-        Toast.makeText(this, "需要 Wine 运行层才能跑 exe，安装包已下到 C 盘", Toast.LENGTH_LONG)
-                .show();
+        copyText(target.getAbsolutePath());
+        log("路径已复制，在 Winlator 里双击这个文件：" + target.getAbsolutePath());
+        if (EnvRuntime.openWinlator(this)) {
+            Toast.makeText(this, "已打开 Winlator，文件路径已复制", Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, "打不开 Winlator", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** 一键下 Winlator 官方安装包，再用系统安装器装上（我们不自己编 Wine）。 */
+    private void downloadWinlator() {
+        if (!EnvRuntime.canInstall(this)) {
+            log("先允许「安装未知应用」，然后再点一次");
+            EnvRuntime.openInstallSettings(this);
+            return;
+        }
+        final File apk = new File(EnvRuntime.root(this), "Winlator_11.3.apk");
+        if (apk.exists() && apk.length() > 50 * 1024 * 1024L) {
+            log("安装包已在本地，直接交给系统安装器");
+            EnvRuntime.installApk(this, apk, (ok, message) -> {
+                log(message);
+                if (ok) {
+                    renderDetail();
+                }
+            });
+            return;
+        }
+        downloading = true;
+        log("正在下 Winlator 官方安装包（约 150 MB）…");
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            File tmp = new File(apk.getPath() + ".part");
+            try {
+                conn = (HttpURLConnection) new URL(EnvRuntime.WINLATOR_URL).openConnection();
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(30000);
+                conn.setRequestProperty("User-Agent", "GameSimulationEngine/1.4");
+                conn.setInstanceFollowRedirects(true);
+                conn.connect();
+                int code = conn.getResponseCode();
+                if (code != HttpURLConnection.HTTP_OK) {
+                    throw new IOException("GitHub 返回 " + code);
+                }
+                long total = conn.getContentLength();
+                InputStream in = conn.getInputStream();
+                FileOutputStream out = new FileOutputStream(tmp);
+                byte[] buffer = new byte[16384];
+                long done = 0;
+                int read;
+                int last = -1;
+                while ((read = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                    done += read;
+                    int percent = total > 0 ? (int) (done * 100 / total) : -1;
+                    if (percent / 5 != last) {
+                        last = percent / 5;
+                        final long got = done;
+                        final long sum = total;
+                        main.post(() -> log("运行层：" + humanSize(got) + " / " + humanSize(sum)));
+                    }
+                }
+                out.flush();
+                out.close();
+                in.close();
+                if (apk.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    apk.delete();
+                }
+                if (!tmp.renameTo(apk)) {
+                    throw new IOException("保存安装包失败");
+                }
+                main.post(() -> {
+                    downloading = false;
+                    log("安装包下好了（" + humanSize(apk.length()) + "），交给系统安装器");
+                    EnvRuntime.installApk(this, apk, (ok, message) -> {
+                        log(message);
+                        if (ok) {
+                            renderDetail();
+                        }
+                    });
+                });
+            } catch (final IOException e) {
+                if (tmp.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                }
+                final String message = e.getMessage() == null ? "网络异常" : e.getMessage();
+                main.post(() -> {
+                    downloading = false;
+                    log("运行层下载失败：" + message);
+                });
+            } finally {
+                if (conn != null) {
+                    conn.disconnect();
+                }
+            }
+        }, "winlator-download").start();
+    }
+
+    private void copyText(String value) {
+        ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        manager.setPrimaryClip(ClipData.newPlainText("path", value));
     }
 
     // ---------------- 内嵌键盘 ----------------
@@ -553,13 +661,6 @@ public class GamePickerActivity extends Activity {
     private int dp(int value) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
                 getResources().getDisplayMetrics());
-    }
-
-    private void mkdirs(File dir) {
-        if (!dir.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            dir.mkdirs();
-        }
     }
 
     private String humanSize(long bytes) {
